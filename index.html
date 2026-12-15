@@ -3894,11 +3894,31 @@ function avisar(){
   setTimeout(()=>{t.hidden=true},15000);
 }
 
+async function descargarUltima(){
+  const est=gid('tcEst'),btn=gid('tcUpd');
+  const msg=(t,c)=>{if(est){est.className='infoEst'+(c?' nv':'');est.textContent=t}};
+  try{
+    if(btn)btn.disabled=true;
+    msg('Descargando la última versión…');
+    const r=await fetch(WEB+'?dl='+Date.now(),{cache:'no-store',mode:'cors'});
+    if(!r.ok)throw new Error('http');
+    const txt=await r.text();
+    if(txt.indexOf('name="tc-build"')<0)throw new Error('archivo no válido');
+    const nom='TallerCAD '+((nueva&&nueva.label)||'actualizado')+'.html';
+    const u=URL.createObjectURL(new Blob([txt],{type:'text/html'}));
+    const a=document.createElement('a');a.href=u;a.download=nom;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),10000);
+    msg('✅ Descargada: «'+nom+'». Ábrela desde la carpeta de Descargas. Para recuperar tu dibujo, guárdalo antes con 💾 y ábrelo con 📂 en la nueva.',true);
+  }catch(e){
+    msg('No se pudo descargar ahora. Revisa tu conexión e inténtalo otra vez.',true);
+  }finally{if(btn)btn.disabled=false}
+}
+
 function actualizarAhora(){
   /* el guardado automático ya se hace al recargar (pagehide) */
   try{if(typeof autosave==='function')autosave()}catch(e){}
   if(EN_WEB)location.replace(location.pathname+'?u='+Date.now());
-  else location.href=WEB+'?u='+Date.now();   // copia local: abre la versión de la web
+  else descargarUltima();   // copia local: descarga el archivo de la última versión
 }
 
 function abrirInfo(){
@@ -3909,7 +3929,7 @@ function abrirInfo(){
    +'<div class="infoCred">Este programa fue creado por AlexDa55 con la ayuda de la IA Claude</div>');
   const est=gid('tcEst'),btn=gid('tcUpd');
   const pintar=()=>{
-    if(nueva){est.className='infoEst nv';est.textContent='🔔 Hay una versión nueva: '+nueva.label+'. Pulsa Actualizar'+(EN_WEB?' (tu dibujo se guarda solo).':' para abrir la versión de la web. Guarda antes tu dibujo con 💾.')}
+    if(nueva){est.className='infoEst nv';est.textContent='🔔 Hay una versión nueva: '+nueva.label+'. Pulsa Actualizar'+(EN_WEB?' (tu dibujo se guarda solo).':' para descargarla. Guarda antes tu dibujo con 💾.')}
     else{est.className='infoEst';est.textContent=''}
   };
   pintar();
